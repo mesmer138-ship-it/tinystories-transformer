@@ -30,23 +30,19 @@ for num in range(cfg.max_steps):
   x = x.to(device)
   y = y.to(device)
   logits = tiny_lm(x)
-  
-  
-
   B,T,C = logits.shape
   logits_flat = logits.view(-1,C)
   y_flat = y.view(-1)
   loss = torch.nn.functional.cross_entropy(logits_flat,y_flat)
   lr = get_lr(num,cfg)
+  
   for group in optimizer.param_groups:
     group['lr'] = lr
   optimizer.zero_grad()
   loss.backward()
   optimizer.step()
   
-
   if num % cfg.eval_interval == 0:
-    
     val_total = 0
     with torch.no_grad():
       for _ in range(cfg.eval_iters):
@@ -72,6 +68,6 @@ for num in range(cfg.max_steps):
     writer.add_scalar("attn/query_grad_norm",gradient_size,num)
     writer.add_scalar("loss/val",val_average_loss,num)
     writer.add_scalar("lr",lr,num)
-    
+print(tiny_lm.generate(x,200))
 torch.save(tiny_lm.state_dict(),f"{cfg.log_dir}/{cfg.run_name}/model.pt")
 writer.close()
