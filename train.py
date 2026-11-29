@@ -68,6 +68,11 @@ for num in range(cfg.max_steps):
     writer.add_scalar("attn/query_grad_norm",gradient_size,num)
     writer.add_scalar("loss/val",val_average_loss,num)
     writer.add_scalar("lr",lr,num)
-print(tiny_lm.generate(x,200))
+word = "Once upon a time"
+word = torch.tensor([tok.encode(word)],dtype=torch.long)
+word = word.to(device)
+print(word.shape)
+result = tiny_lm.generate(word,200)
+print(tok.decode(result[0].tolist()))
 torch.save(tiny_lm.state_dict(),f"{cfg.log_dir}/{cfg.run_name}/model.pt")
 writer.close()
