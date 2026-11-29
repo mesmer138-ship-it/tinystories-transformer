@@ -1,5 +1,6 @@
 import torch
 import math
+
 class Head(torch.nn.Module):
   def __init__(self,head_size,block_size,n_embd,scale_attn):
       super().__init__()
@@ -11,6 +12,7 @@ class Head(torch.nn.Module):
       tril = torch.tril(mask)
       self.register_buffer("tril",tril)
       self.scale_attn = scale_attn
+    
   def forward(self,x):
       q = self.query(x)
       k = self.key(x)
@@ -33,6 +35,7 @@ class MultiHeadAttention(torch.nn.Module):
       head_size = n_embd // n_heads
       self.heads = torch.nn.ModuleList([Head(head_size,block_size,n_embd,scale_attn) for _ in range(n_heads)])
       self.proj = torch.nn.Linear(n_embd,n_embd,bias=True)
+    
   def forward(self,x):
       outputs = [h(x) for h in self.heads]
       concat = torch.cat(outputs,dim=-1)
@@ -44,6 +47,7 @@ class MLP(torch.nn.Module):
     self.layer = torch.nn.Linear(n_embd,4*n_embd,bias=True)
     self.relu = torch.nn.ReLU()
     self.second_layer = torch.nn.Linear(4*n_embd,n_embd,bias=True)
+    
   def forward(self,x):
     hidden = self.layer(x)
     hidden_relu = self.relu(hidden)
@@ -57,10 +61,12 @@ class Block(torch.nn.Module):
     self.attn = MultiHeadAttention(n_heads,n_embd,block_size,scale_attn)
     self.ln2 = torch.nn.LayerNorm(n_embd)
     self.mlp = MLP(n_embd)
+    
   def forward(self,x):
     x = x+self.attn(self.ln1(x))
     x = x+self.mlp(self.ln2(x))
     return x
+    
 class TinyLM(torch.nn.Module):
   def __init__(self,vocab_size,n_embd,n_heads,n_layer,block_size,scale_attn):
     super().__init__()
