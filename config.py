@@ -14,7 +14,7 @@ class Config:
     max_steps: int = 5000
     eval_interval: int = 100
     eval_iters: int = 10
-    run_name: str = "scaled_scheduled_lr6e-3_5k_std_blocksize256_nheads4"
+    run_name: str = "final_emb128_layers6_lr6e-3_5k_blocksize256"
     log_dir: str = "/content/mydrive/MyDrive/runs"
     warmup_steps: int = 50
     min_lr: float = 6e-4
