@@ -7,9 +7,9 @@ class Config:
     val_fraction: float = 0.1
     batch_size: int = 32
     block_size: int = 256
-    n_embd: int = 64
+    n_embd: int = 128
     n_heads: int = 4
-    n_layer: int = 4
+    n_layer: int = 6
     learning_rate: float = 6e-3
     max_steps: int = 5000
     eval_interval: int = 100
