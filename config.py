@@ -6,7 +6,7 @@ class Config:
     data_slice: str = "train[:1%]"
     val_fraction: float = 0.1
     batch_size: int = 32
-    block_size: int = 64
+    block_size: int = 256
     n_embd: int = 64
     n_heads: int = 1
     n_layer: int = 4
