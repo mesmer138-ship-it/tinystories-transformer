@@ -29,7 +29,7 @@ for num in range(cfg.max_steps):
   x,y = get_batch(train_ids,cfg.batch_size,cfg.block_size)
   x = x.to(device)
   y = y.to(device)
-  logits = tiny_lm(x)
+  logits,_ = tiny_lm(x)
   B,T,C = logits.shape
   logits_flat = logits.view(-1,C)
   y_flat = y.view(-1)
