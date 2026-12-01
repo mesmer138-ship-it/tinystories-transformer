@@ -45,10 +45,17 @@ class MultiHeadAttention(torch.nn.Module):
       self.heads = torch.nn.ModuleList([Head(head_size,block_size,n_embd,scale_attn) for _ in range(n_heads)])
       self.proj = torch.nn.Linear(n_embd,n_embd,bias=True)
     
-  def forward(self,x,cache):
-      outputs = [h(x,cache) for h in self.heads]
+  def forward(self,x,cache=None):
+      if cache is None:
+        cache = [None] * len(self.heads)
+      outputs = []
+      new_caches = []
+      for h,c in zip(self.heads,cache):
+        out,new_c = h(x,c)
+        outputs.append(out)
+        new_caches.append(new_c)
       concat = torch.cat(outputs,dim=-1)
-      return self.proj(concat)
+      return self.proj(concat),new_caches
     
 class MLP(torch.nn.Module):
   def __init__(self,n_embd):
@@ -71,10 +78,11 @@ class Block(torch.nn.Module):
     self.ln2 = torch.nn.LayerNorm(n_embd)
     self.mlp = MLP(n_embd)
     
-  def forward(self,x):
-    x = x+self.attn(self.ln1(x))
-    x = x+self.mlp(self.ln2(x))
-    return x
+  def forward(self,x,cache=None):
+     attn_out, new_cache = self.attn(self.ln1(x),cache)
+     x = x + attn_out
+     x = x + self.mlp(self.ln2(x))
+     return x, new_cache
     
 class TinyLM(torch.nn.Module):
   def __init__(self,vocab_size,n_embd,n_heads,n_layer,block_size,scale_attn):
@@ -86,24 +94,39 @@ class TinyLM(torch.nn.Module):
     self.lm_head = torch.nn.Linear(n_embd,vocab_size)
     self.block_size = block_size
 
-  def forward(self,idx):
+  def forward(self,idx,cache=None,start_pos=0):
     B,T = idx.shape
     tok = self.token_emb(idx)
-    pos = self.pos_emb(torch.arange(T,device=idx.device))
+    pos = self.pos_emb(torch.arange(start_pos,start_pos+T,device=idx.device))
     x = tok + pos
-    x = self.blocks(x)
+    if cache is None:
+      cache = [None]*len(self.blocks)
+    new_caches = []
+    for block, c in zip(self.blocks,cache):
+      x,new_c = block(x,c)
+      new_caches.append(new_c)
     x = self.ln_f(x)
     logits = self.lm_head(x)
-    return logits
+    return logits, new_caches
     
   def generate(self,idx,max_new_tokens):
     with torch.no_grad():
       for _ in range(max_new_tokens):
         idx_copy = idx[:,-(self.block_size):]
-        logits = self(idx_copy)
+        logits, _ = self(idx_copy)
         softmax_result = torch.softmax(logits[:,-1,:],dim=-1)
         next_id = torch.multinomial(softmax_result,num_samples=1)
         idx = torch.cat([idx,next_id],dim=1)
+      return idx
+
+  def generate_cached(self,idx,max_new_tokens):
+    with torch.no_grad():
+      logits,cache = self(idx)
+      for _ in range(max_new_tokens):
+          softmax_result = torch.softmax(logits[:,-1,:],dim=-1)
+          next_id = torch.multinomial(softmax_result,num_samples=1)
+          idx = torch.cat([idx,next_id],dim=1)
+          logits, cache = self(next_id,cache,start_pos=idx.shape[1]-1)
       return idx
         
         
