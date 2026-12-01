@@ -17,10 +17,12 @@ class Head(torch.nn.Module):
       q = self.query(x)
       if cache is None:
         k = self.key(x)
+        v = self.value(x)
       else:
-        cache = torch.cat([cache,self.key(x)],dim=1)
-        k = cache
-      v = self.value(x)
+        past_k, past_v = cache
+        k = torch.cat([past_k,self.key(x)],dim=1)
+        v = torch.cat([past_v,self.value(x)],dim=1)
+   
       scores = q@k.transpose(-1,-2)
       T = x.shape[-2]
       if self.scale_attn:
@@ -34,7 +36,7 @@ class Head(torch.nn.Module):
       else:
         softmax_result = torch.softmax(pre_mask,dim=-1)
       self.weights = softmax_result
-      return(softmax_result @ v,k)
+      return(softmax_result @ v,(k,v)
 
 class MultiHeadAttention(torch.nn.Module):
   def __init__(self,n_heads,n_embd,block_size,scale_attn):
