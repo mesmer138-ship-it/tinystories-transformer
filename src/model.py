@@ -36,7 +36,7 @@ class Head(torch.nn.Module):
       else:
         softmax_result = torch.softmax(pre_mask,dim=-1)
       self.weights = softmax_result
-      return(softmax_result @ v,(k,v)
+      return(softmax_result @ v,(k,v))
 
 class MultiHeadAttention(torch.nn.Module):
   def __init__(self,n_heads,n_embd,block_size,scale_attn):
