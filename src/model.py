@@ -13,9 +13,13 @@ class Head(torch.nn.Module):
       self.register_buffer("tril",tril)
       self.scale_attn = scale_attn
     
-  def forward(self,x):
+  def forward(self,x,cache=None):
       q = self.query(x)
-      k = self.key(x)
+      if cache is None:
+        k = self.key(x)
+      else:
+        cache = torch.cat([cache,self.key(x)],dim=1)
+        k = cache
       v = self.value(x)
       scores = q@k.transpose(-1,-2)
       T = x.shape[-2]
@@ -24,10 +28,13 @@ class Head(torch.nn.Module):
       else:
         pre_mask = scores
       self.scores = pre_mask
-      masked_scores = pre_mask.masked_fill(self.tril[:T,:T]==0,float('-inf'))
-      softmax_result = torch.softmax(masked_scores,dim=-1)
+      if cache is None:
+        masked_scores = pre_mask.masked_fill(self.tril[:T,:T]==0,float('-inf'))
+        softmax_result = torch.softmax(masked_scores,dim=-1)
+      else:
+        softmax_result = torch.softmax(pre_mask,dim=-1)
       self.weights = softmax_result
-      return(softmax_result @ v)
+      return(softmax_result @ v,k)
 
 class MultiHeadAttention(torch.nn.Module):
   def __init__(self,n_heads,n_embd,block_size,scale_attn):
@@ -36,8 +43,8 @@ class MultiHeadAttention(torch.nn.Module):
       self.heads = torch.nn.ModuleList([Head(head_size,block_size,n_embd,scale_attn) for _ in range(n_heads)])
       self.proj = torch.nn.Linear(n_embd,n_embd,bias=True)
     
-  def forward(self,x):
-      outputs = [h(x) for h in self.heads]
+  def forward(self,x,cache):
+      outputs = [h(x,cache) for h in self.heads]
       concat = torch.cat(outputs,dim=-1)
       return self.proj(concat)
     
