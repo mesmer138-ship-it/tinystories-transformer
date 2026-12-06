@@ -1,5 +1,6 @@
 # tinystories-transformer
-A decoder-only, character-level language model written from scratch in PyTorch and trained on [TinyStories](https://huggingface.co/datasets/roneneldan/TinyStories), then profiled and sped up with a KV cache. No pretrained weights or high-level model libraries: attention, the blocks, the training loop and generation are all implemented by hand.
+
+A decoder-only, character-level language model implemented in PyTorch and trained on [TinyStories](https://huggingface.co/datasets/roneneldan/TinyStories). Implements custom attention, transformer blocks, training, and generation, with performance profiling and KV cache optimization. No pretrained weights or high-level model libraries.
 
 ## Highlights
 
