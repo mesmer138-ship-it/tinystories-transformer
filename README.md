@@ -80,4 +80,4 @@ Google Colab, NVIDIA L4 and the same runtime's CPU, batch size 1, prompt `Once u
 - **Why the CPU beats the GPU here:** one character per step is very little math, and the CPU has little fixed cost per operation. This reverses for larger models, longer contexts or batched generation.
 
 
-Full write-up: [`kv_cache_profiling_writeup.pdf`](kv_cache_profiling_writeup.pdf)
+Full write-up: [`kv_cache_profiling_writeup.pdf`](https://github.com/mesmer138-ship-it/tinystories-transformer/blob/main/tinystories_transformer_report.pdf)
